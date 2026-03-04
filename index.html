@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Happy Holi 🎨</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Baloo+2:wght@400;700;900&display=swap');
+
+* { margin:0; padding:0; box-sizing:border-box; }
+
+body {
+  background: #08001a;
+  min-height: 100vh;
+  overflow: hidden;
+  font-family: 'Baloo 2', cursive;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#bgCanvas { position:fixed; inset:0; pointer-events:none; z-index:1; }
+#fxCanvas { position:fixed; inset:0; pointer-events:none; z-index:60; }
+
+#countdown-screen {
+  position: relative;
+  z-index: 10;
+  text-align: center;
+  padding: 20px;
+}
+
+.top-label {
+  font-size: clamp(.9rem,2.5vw,1.3rem);
+  color: rgba(255,255,255,.45);
+  letter-spacing: .3em;
+  text-transform: uppercase;
+  margin-bottom: 36px;
+}
+
+.timer-wrap {
+  display: flex;
+  gap: clamp(8px,2.5vw,24px);
+  justify-content: center;
+  align-items: flex-start;
+  flex-wrap: wrap;
+}
+
+.unit { display:flex; flex-direction:column; align-items:center; }
+
+.digit-box {
+  position: relative;
+  width: clamp(68px,14vw,128px);
+  height: clamp(78px,16vw,144px);
+  border-radius: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255,255,255,.04);
+  backdrop-filter: blur(12px);
+  overflow: hidden;
+}
+.digit-box::before {
+  content:'';
+  position:absolute; inset:0;
+  border-radius:18px;
+  padding:1.5px;
+  background: linear-gradient(135deg,#ff2d78,#ff6b00,#ffd600,#00e676,#00b0ff,#d500f9);
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: destination-out;
+  mask-composite: exclude;
+  opacity:.8;
+  animation: borderSpin 4s linear infinite;
+}
+@keyframes borderSpin { 100%{ filter:hue-rotate(360deg); } }
+
+.digit-val {
+  font-size: clamp(2.4rem,7.5vw,5.5rem);
+  font-weight: 900;
+  color: #fff;
+  line-height: 1;
+  text-shadow: 0 0 20px rgba(255,200,100,.6);
+  transition: transform .12s, text-shadow .12s;
+  position: relative; z-index:2;
+}
+.digit-val.pop {
+  transform: scale(1.18);
+  text-shadow: 0 0 40px #ffd600, 0 0 80px #ff6b00;
+}
+
+.unit-label {
+  margin-top:10px;
+  font-size: clamp(.6rem,1.8vw,.85rem);
+  letter-spacing:.18em;
+  color: rgba(255,255,255,.4);
+  text-transform: uppercase;
+}
+
+.sep {
+  font-size: clamp(2rem,6vw,4.5rem);
+  color: rgba(255,255,255,.25);
+  padding-top:12px;
+  font-weight:900;
+  animation: blink 1s step-end infinite;
+}
+@keyframes blink { 50%{opacity:.08;} }
+
+#surprise-btn {
+  display:none;
+  margin:44px auto 0;
+  padding:18px 52px;
+  font-family:'Baloo 2',cursive;
+  font-size: clamp(1.1rem,3.5vw,1.9rem);
+  font-weight:900;
+  background: linear-gradient(135deg,#ff2d78,#ff6b00,#ffd600);
+  border:none; border-radius:60px; color:#fff; cursor:pointer;
+  box-shadow: 0 0 50px rgba(255,107,0,.55), 0 0 100px rgba(255,45,120,.3);
+  animation: btnGlow 1.2s ease-in-out infinite alternate, popIn .7s cubic-bezier(.34,1.56,.64,1);
+  position:relative; overflow:hidden;
+}
+#surprise-btn::after {
+  content:''; position:absolute; inset:0;
+  background: linear-gradient(135deg,transparent 40%,rgba(255,255,255,.22));
+  border-radius:60px;
+}
+@keyframes btnGlow {
+  from { box-shadow:0 0 30px rgba(255,107,0,.4), 0 0 60px rgba(255,45,120,.2); }
+  to   { box-shadow:0 0 70px rgba(255,214,0,.7), 0 0 120px rgba(255,45,120,.5); }
+}
+@keyframes popIn {
+  from { transform:scale(0) rotate(-8deg); opacity:0; }
+  to   { transform:scale(1) rotate(0);     opacity:1; }
+}
+
+#celebration-screen {
+  display:none; position:fixed; inset:0;
+  z-index:50;
+  align-items:center; justify-content:center;
+  flex-direction:column; text-align:center; padding:24px;
+}
+#celebration-screen.active { display:flex; }
+
+.holi-title {
+  font-size: clamp(3.5rem,16vw,11rem);
+  font-weight:900; line-height:.95;
+  background: linear-gradient(135deg,#ff2d78,#ff6b00,#ffd600,#00e676,#00b0ff,#d500f9,#ff2d78);
+  background-size:300% 300%;
+  -webkit-background-clip:text;
+  -webkit-text-fill-color:transparent;
+  background-clip:text;
+  animation: titleIn .9s cubic-bezier(.34,1.56,.64,1) forwards, gradMove 3s linear infinite;
+  opacity:0; transform:scale(.2) rotate(-6deg);
+  filter: drop-shadow(0 0 40px rgba(255,214,0,.5));
+}
+@keyframes titleIn  { to { opacity:1; transform:scale(1) rotate(0); } }
+@keyframes gradMove { 0%{background-position:0% 50%} 50%{background-position:100% 50%} 100%{background-position:0% 50%} }
+
+.holi-sub {
+  font-size: clamp(1rem,3.5vw,2rem);
+  color:rgba(255,255,255,.8); margin-top:18px;
+  animation: fadeUp .8s .5s forwards;
+  opacity:0; transform:translateY(24px); letter-spacing:.08em;
+  text-shadow: 0 2px 20px rgba(0,0,0,.6);
+}
+@keyframes fadeUp { to { opacity:1; transform:translateY(0); } }
+
+#balloon-layer {
+  position:fixed; inset:0; pointer-events:none;
+  z-index:55; overflow:hidden;
+}
+
+#edit-hint {
+  position:fixed; top:16px; right:16px;
+  background:rgba(255,255,255,.06);
+  border:1px solid rgba(255,255,255,.1);
+  border-radius:50px; padding:8px 16px;
+  color:rgba(255,255,255,.35); font-size:.75rem;
+  z-index:200; backdrop-filter:blur(6px); cursor:pointer;
+  transition:all .3s;
+}
+#edit-hint:hover { background:rgba(255,255,255,.14); color:#fff; }
+
+#date-modal {
+  display:none; position:fixed; inset:0;
+  z-index:300; background:rgba(0,0,0,.75);
+  align-items:center; justify-content:center;
+  backdrop-filter:blur(8px);
+}
+#date-modal.open { display:flex; }
+.modal-box {
+  background:#130025;
+  border:1px solid rgba(255,45,120,.35);
+  border-radius:22px; padding:38px;
+  text-align:center; max-width:380px; width:90%;
+  box-shadow:0 0 70px rgba(213,0,249,.25);
+}
+.modal-box h3 { color:#fff; font-size:1.3rem; margin-bottom:22px; }
+.modal-box input[type="datetime-local"] {
+  width:100%; padding:12px 16px; border-radius:10px;
+  border:1px solid rgba(255,255,255,.2);
+  background:rgba(255,255,255,.08); color:#fff;
+  font-family:'Baloo 2',cursive; font-size:1rem;
+  margin-bottom:22px; outline:none;
+}
+.modal-box input::-webkit-calendar-picker-indicator { filter:invert(1); cursor:pointer; }
+.modal-btns { display:flex; gap:12px; justify-content:center; }
+.modal-btns button {
+  padding:10px 28px; border-radius:50px; border:none;
+  font-family:'Baloo 2',cursive; font-size:1rem; font-weight:700;
+  cursor:pointer; transition:transform .2s;
+}
+.modal-btns button:hover { transform:scale(1.06); }
+.btn-save   { background:linear-gradient(135deg,#ff2d78,#d500f9); color:#fff; }
+.btn-cancel { background:rgba(255,255,255,.1); color:rgba(255,255,255,.7); }
+
+#music-note {
+  display:none; position:fixed; bottom:22px; right:22px;
+  background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.15);
+  border-radius:50px; padding:9px 18px;
+  color:rgba(255,255,255,.6); font-size:.78rem;
+  z-index:200; backdrop-filter:blur(8px);
+}
+</style>
+</head>
+<body>
+
+<canvas id="bgCanvas"></canvas>
+<canvas id="fxCanvas"></canvas>
+<div id="balloon-layer"></div>
+
+<div id="countdown-screen">
+  <p class="top-label">✦ Countdown to ✦</p>
+  <div class="timer-wrap">
+    <div class="unit">
+      <div class="digit-box"><span class="digit-val" id="dd">00</span></div>
+      <span class="unit-label">Days</span>
+    </div>
+    <span class="sep">:</span>
+    <div class="unit">
+      <div class="digit-box"><span class="digit-val" id="hh">00</span></div>
+      <span class="unit-label">Hours</span>
+    </div>
+    <span class="sep">:</span>
+    <div class="unit">
+      <div class="digit-box"><span class="digit-val" id="mm">00</span></div>
+      <span class="unit-label">Minutes</span>
+    </div>
+    <span class="sep">:</span>
+    <div class="unit">
+      <div class="digit-box"><span class="digit-val" id="ss">00</span></div>
+      <span class="unit-label">Seconds</span>
+    </div>
+  </div>
+  <button id="surprise-btn" onclick="launchCelebration()">🎆 See Surprise 🎆</button>
+</div>
+
+<div id="celebration-screen">
+  <h1 class="holi-title">KYA REE!</h1>
+  <p class="holi-sub">Bhikhmangya 💩💩🌈</p>
+</div>
+
+<div id="edit-hint" onclick="openModal()">⚙️ Set Target Date</div>
+<div id="music-note">🎵 Music playing...</div>
+
+<div id="date-modal">
+  <div class="modal-box">
+    <h3>🎯 Countdown Target Set Karo</h3>
+    <input type="datetime-local" id="target-input">
+    <div class="modal-btns">
+      <button class="btn-save" onclick="saveDate()">Save ✓</button>
+      <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- MUSIC: apna .mp3 isi folder mein rakho, naam neeche replace karo -->
+<audio id="bg-music" loop>
+  <source src="kya ree.mp3" type="audio/mpeg">
+</audio>
+
+<script>
+let TARGET = new Date('2026-03-04T15:00:00');
+
+const HOLI_COLORS = [
+  '#FF2D78','#FF6B00','#FFD600',
+  '#00E676','#00B0FF','#D500F9',
+  '#FF4081','#FFAB40','#69F0AE',
+  '#40C4FF','#EA80FC','#FF6D00'
+];
+
+const bgC = document.getElementById('bgCanvas');
+const bgX = bgC.getContext('2d');
+const fxC = document.getElementById('fxCanvas');
+const fxX = fxC.getContext('2d');
+
+function resize() {
+  bgC.width = fxC.width = window.innerWidth;
+  bgC.height = fxC.height = window.innerHeight;
+}
+resize();
+window.addEventListener('resize', resize);
+
+// ════════════════════════════
+// BG: floating colour powder
+// ════════════════════════════
+const puffs = [];
+
+function makePuff(fromBottom) {
+  return {
+    x: Math.random() * bgC.width,
+    y: fromBottom ? bgC.height + 60 : Math.random() * bgC.height,
+    r: 22 + Math.random() * 60,
+    color: HOLI_COLORS[Math.floor(Math.random() * HOLI_COLORS.length)],
+    vx: (Math.random() - .5) * 1.3,
+    vy: -(0.35 + Math.random() * 1.0),
+    alpha: 0.1 + Math.random() * 0.16,
+    life: fromBottom ? 1 : 0.4 + Math.random() * 0.55,
+    decay: 0.0015 + Math.random() * 0.002,
+    wobble: Math.random() * Math.PI * 2,
+    wobbleSpeed: 0.012 + Math.random() * 0.018,
+  };
+}
+
+for (let i = 0; i < 32; i++) puffs.push(makePuff(false));
+
+let lastPuff = 0;
+function bgLoop(ts) {
+  bgX.clearRect(0, 0, bgC.width, bgC.height);
+  bgX.fillStyle = '#08001a';
+  bgX.fillRect(0, 0, bgC.width, bgC.height);
+
+  if (ts - lastPuff > 280) { puffs.push(makePuff(true)); lastPuff = ts; }
+
+  for (let i = puffs.length - 1; i >= 0; i--) {
+    const p = puffs[i];
+    p.y += p.vy;
+    p.x += p.vx + Math.sin(p.wobble) * 0.45;
+    p.wobble += p.wobbleSpeed;
+    p.life -= p.decay;
+
+    if (p.life <= 0 || p.y < -100) { puffs.splice(i, 1); continue; }
+
+    const a = p.alpha * p.life;
+    const gr = bgX.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r * 2.2);
+    gr.addColorStop(0,   hexAlpha(p.color, a));
+    gr.addColorStop(0.4, hexAlpha(p.color, a * .5));
+    gr.addColorStop(1,   hexAlpha(p.color, 0));
+    bgX.beginPath();
+    bgX.arc(p.x, p.y, p.r * 2.2, 0, Math.PI * 2);
+    bgX.fillStyle = gr;
+    bgX.fill();
+
+    bgX.beginPath();
+    bgX.arc(p.x, p.y, p.r * .38, 0, Math.PI * 2);
+    bgX.fillStyle = hexAlpha(p.color, Math.min(a * 2.8, .5));
+    bgX.fill();
+  }
+  requestAnimationFrame(bgLoop);
+}
+requestAnimationFrame(bgLoop);
+
+// ════════════════════════════
+// COUNTDOWN
+// ════════════════════════════
+function pad(n) { return String(n).padStart(2,'0'); }
+
+function tick() {
+  const diff = TARGET - new Date();
+  if (diff <= 0) {
+    ['dd','hh','mm','ss'].forEach(id => document.getElementById(id).textContent = '00');
+    document.getElementById('surprise-btn').style.display = 'block';
+    return;
+  }
+  setD('dd', pad(Math.floor(diff / 86400000)));
+  setD('hh', pad(Math.floor((diff % 86400000) / 3600000)));
+  setD('mm', pad(Math.floor((diff % 3600000)  / 60000)));
+  setD('ss', pad(Math.floor((diff % 60000)    / 1000)));
+}
+function setD(id, val) {
+  const el = document.getElementById(id);
+  if (el.textContent !== val) {
+    el.textContent = val;
+    el.classList.remove('pop');
+    void el.offsetWidth;
+    el.classList.add('pop');
+    setTimeout(() => el.classList.remove('pop'), 200);
+  }
+}
+setInterval(tick, 1000); tick();
+
+// ════════════════════════════
+// FX PARTICLES
+// ════════════════════════════
+let fxParticles = [];
+let fxRunning   = false;
+
+function explode(cx, cy, n) {
+  for (let i = 0; i < n; i++) {
+    const angle = Math.random() * Math.PI * 2;
+    const speed = 3 + Math.random() * 18;
+    const t     = Math.random();
+    fxParticles.push({
+      x:cx, y:cy,
+      vx: Math.cos(angle)*speed,
+      vy: Math.sin(angle)*speed - Math.random()*8,
+      color: HOLI_COLORS[Math.floor(Math.random()*HOLI_COLORS.length)],
+      size: t<.3 ? 6+Math.random()*10 : t<.6 ? 2+Math.random()*4 : 4+Math.random()*7,
+      type: t<.3 ? 'chunk' : t<.6 ? 'spark' : 'puff',
+      life:1,
+      decay: 0.008+Math.random()*0.018,
+      gravity:0.25+Math.random()*.2,
+      spin:(Math.random()-.5)*.25,
+      angle:Math.random()*Math.PI*2,
+      trail:[],
+    });
+  }
+  if (!fxRunning) { fxRunning=true; fxLoop(); }
+}
+
+function fxLoop() {
+  fxX.clearRect(0,0,fxC.width,fxC.height);
+  fxParticles = fxParticles.filter(p=>p.life>0);
+
+  for (const p of fxParticles) {
+    p.trail.push({x:p.x,y:p.y});
+    if (p.trail.length>6) p.trail.shift();
+    p.x+=p.vx; p.y+=p.vy; p.vy+=p.gravity; p.vx*=.97;
+    p.life-=p.decay; p.angle+=p.spin;
+
+    if (p.type==='spark') {
+      if (p.trail.length>1) {
+        fxX.save();
+        fxX.globalAlpha=p.life*.6;
+        fxX.strokeStyle=p.color;
+        fxX.lineWidth=p.size*.6; fxX.lineCap='round';
+        fxX.beginPath();
+        fxX.moveTo(p.trail[0].x,p.trail[0].y);
+        p.trail.forEach(t=>fxX.lineTo(t.x,t.y));
+        fxX.stroke(); fxX.restore();
+      }
+    } else if (p.type==='chunk') {
+      fxX.save();
+      fxX.globalAlpha=p.life;
+      fxX.fillStyle=p.color;
+      fxX.shadowColor=p.color; fxX.shadowBlur=12;
+      fxX.translate(p.x,p.y); fxX.rotate(p.angle);
+      fxX.fillRect(-p.size/2,-p.size/2,p.size,p.size);
+      fxX.restore();
+    } else {
+      const g=fxX.createRadialGradient(p.x,p.y,0,p.x,p.y,p.size*2.2);
+      g.addColorStop(0, hexAlpha(p.color,p.life*.9));
+      g.addColorStop(.5,hexAlpha(p.color,p.life*.4));
+      g.addColorStop(1, hexAlpha(p.color,0));
+      fxX.beginPath();
+      fxX.arc(p.x,p.y,p.size*2.2,0,Math.PI*2);
+      fxX.fillStyle=g; fxX.fill();
+    }
+  }
+
+  if (fxParticles.length>0) requestAnimationFrame(fxLoop);
+  else fxRunning=false;
+}
+
+// ════════════════════════════
+// SVG BALLOONS
+// ════════════════════════════
+const BCOLORS=['#FF2D78','#FF6B00','#FFD600','#00E676','#00B0FF','#D500F9','#FF4081','#69F0AE'];
+
+// inject rise keyframes once
+const bSt=document.createElement('style');
+bSt.textContent=`
+  @keyframes brise0{0%{bottom:-130px;transform:rotate(-6deg)}25%{transform:rotate(7deg)}50%{transform:rotate(-5deg)}75%{transform:rotate(6deg)}100%{bottom:115%;opacity:.5;transform:rotate(-3deg)}}
+  @keyframes brise1{0%{bottom:-130px;transform:rotate(5deg)}30%{transform:rotate(-8deg)}60%{transform:rotate(6deg)}100%{bottom:115%;opacity:.5;transform:rotate(4deg)}}
+  @keyframes brise2{0%{bottom:-130px;transform:rotate(-3deg)}33%{transform:rotate(9deg)}66%{transform:rotate(-6deg)}100%{bottom:115%;opacity:.4;transform:rotate(3deg)}}
+`;
+document.head.appendChild(bSt);
+
+function makeBalloonSVG(color) {
+  const uid = Math.random().toString(36).slice(2,7);
+  const light = lighten(color,60);
+  const dark  = darken(color,45);
+  const knotC = darken(color,55);
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 96" width="100%" height="100%">
+  <defs>
+    <radialGradient id="g${uid}" cx="36%" cy="30%" r="65%">
+      <stop offset="0%"   stop-color="${light}"/>
+      <stop offset="42%"  stop-color="${color}"/>
+      <stop offset="100%" stop-color="${dark}"/>
+    </radialGradient>
+    <radialGradient id="sh${uid}" cx="50%" cy="50%" r="50%">
+      <stop offset="60%"  stop-color="transparent"/>
+      <stop offset="100%" stop-color="rgba(0,0,0,0.18)"/>
+    </radialGradient>
+  </defs>
+  <!-- body -->
+  <ellipse cx="32" cy="35" rx="23" ry="30" fill="url(#g${uid})"/>
+  <ellipse cx="32" cy="35" rx="23" ry="30" fill="url(#sh${uid})"/>
+  <!-- primary highlight -->
+  <ellipse cx="22" cy="19" rx="8" ry="10" fill="white" opacity="0.30" transform="rotate(-18,22,19)"/>
+  <!-- secondary highlight -->
+  <ellipse cx="19" cy="15" rx="3.5" ry="5"  fill="white" opacity="0.50" transform="rotate(-18,19,15)"/>
+  <!-- bottom gloss -->
+  <ellipse cx="38" cy="56" rx="5" ry="3" fill="black" opacity="0.07"/>
+  <!-- knot -->
+  <path d="M29 65 Q32 70 35 65" stroke="${knotC}" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+  <circle cx="32" cy="64" r="2.8" fill="${dark}"/>
+  <!-- string with natural curve -->
+  <path d="M32 67 Q27 75 31 82 Q35 89 32 96" stroke="rgba(255,255,255,0.3)" stroke-width="1.1" fill="none" stroke-linecap="round"/>
+  </svg>`;
+}
+
+function spawnBalloon() {
+  const layer = document.getElementById('balloon-layer');
+  const color = BCOLORS[Math.floor(Math.random()*BCOLORS.length)];
+  const size  = 52 + Math.random()*55;   // px width
+  const dur   = 7  + Math.random()*8;
+  const el    = document.createElement('div');
+  el.style.cssText=`
+    position:absolute;
+    bottom:-130px;
+    left:${Math.random()*90}vw;
+    width:${size}px;
+    height:${size*1.55}px;
+    transform-origin:center bottom;
+    animation:brise${Math.floor(Math.random()*3)} ${dur}s ease-in-out forwards;
+  `;
+  el.innerHTML = makeBalloonSVG(color);
+  layer.appendChild(el);
+  setTimeout(()=>el.remove(),(dur+.5)*1000);
+}
+
+function startBalloons() {
+  for (let i=0;i<14;i++) setTimeout(spawnBalloon, i*250);
+  setInterval(spawnBalloon, 800);
+}
+
+// ════════════════════════════
+// LAUNCH
+// ════════════════════════════
+function launchCelebration() {
+  const cx=window.innerWidth/2, cy=window.innerHeight/2;
+  explode(cx,cy,240);
+  setTimeout(()=>explode(cx*.3, cy*.75,140),200);
+  setTimeout(()=>explode(cx*1.7,cy*.75,140),350);
+  setTimeout(()=>explode(cx,    cy*.35,120),520);
+  setTimeout(()=>explode(cx*.55,cy*1.35,100),700);
+  setTimeout(()=>explode(cx*1.45,cy*1.35,100),850);
+
+  setTimeout(()=>{
+    document.getElementById('countdown-screen').style.display='none';
+    document.getElementById('celebration-screen').classList.add('active');
+    startBalloons();
+    continuousFireworks();
+  }, 800);
+
+  const m=document.getElementById('bg-music');
+  m.play().then(()=>document.getElementById('music-note').style.display='block').catch(()=>{});
+}
+
+function continuousFireworks() {
+  const fire=()=>{
+    if (!document.getElementById('celebration-screen').classList.contains('active')) return;
+    explode(Math.random()*fxC.width, Math.random()*fxC.height*.7, 60+Math.floor(Math.random()*80));
+    setTimeout(fire, 500+Math.random()*900);
+  };
+  setTimeout(fire, 1300);
+}
+
+// ════════════════════════════
+// DATE MODAL
+// ════════════════════════════
+function openModal(){
+  const inp=document.getElementById('target-input');
+  inp.value=new Date(TARGET-TARGET.getTimezoneOffset()*60000).toISOString().slice(0,16);
+  document.getElementById('date-modal').classList.add('open');
+}
+function closeModal(){ document.getElementById('date-modal').classList.remove('open'); }
+function saveDate(){
+  const v=document.getElementById('target-input').value;
+  if(v){ TARGET=new Date(v); if(TARGET>new Date()) document.getElementById('surprise-btn').style.display='none'; tick(); }
+  closeModal();
+}
+
+// ════════════════════════════
+// UTILS
+// ════════════════════════════
+function hexAlpha(hex,a){
+  const r=parseInt(hex.slice(1,3),16),g=parseInt(hex.slice(3,5),16),b=parseInt(hex.slice(5,7),16);
+  return `rgba(${r},${g},${b},${a.toFixed(3)})`;
+}
+function lighten(hex,amt){
+  let r=parseInt(hex.slice(1,3),16),g=parseInt(hex.slice(3,5),16),b=parseInt(hex.slice(5,7),16);
+  return `rgb(${Math.min(255,r+amt)},${Math.min(255,g+amt)},${Math.min(255,b+amt)})`;
+}
+function darken(hex,amt){
+  let r=parseInt(hex.slice(1,3),16),g=parseInt(hex.slice(3,5),16),b=parseInt(hex.slice(5,7),16);
+  return `rgb(${Math.max(0,r-amt)},${Math.max(0,g-amt)},${Math.max(0,b-amt)})`;
+}
+</script>
+</body>
+</html>
